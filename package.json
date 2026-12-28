@@ -1,0 +1,45 @@
+{
+  "name": "undertone",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "sync": "npm run build && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capgo/capacitor-media-session": "^9.0.4",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.96.0",
+    "music-metadata": "^13.10.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "description": "Music streaming PWA for African gospel and independent artists, with Android and iOS projects.",
+  "homepage": "https://undertone.thevalidcreative.com"
+}
