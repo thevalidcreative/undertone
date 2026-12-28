@@ -43,7 +43,7 @@ export function App() {
     <div className={`app ${t ? "has-song" : ""} ${video ? "has-video" : ""} ${sheet ? "sheet-open" : ""}`}>
       <nav className="rail" aria-label="Main">
         <NavLink to="/" className="brand"><AudioLines aria-hidden />Undertone</NavLink>
-        <NavLink to="/" end><House />Home</NavLink><NavLink to="/search"><SearchIcon />Search</NavLink><NavLink to="/gospel"><Church />African gospel</NavLink><NavLink to="/library"><LibIcon />Library</NavLink>
+        <NavLink to="/" end><House />Home</NavLink><NavLink to="/search"><SearchIcon />Search</NavLink><NavLink to="/gospel"><Church />Gospel</NavLink><NavLink to="/library"><LibIcon />Library</NavLink>
         <hr />
         <NavLink to="/liked"><Heart />Liked songs</NavLink><NavLink to="/uploads"><Upload />Your files</NavLink><NavLink to="/offline"><WifiOff />Saved offline</NavLink>
         <NavLink to="/history"><History />History</NavLink><NavLink to="/stats"><ChartNoAxesColumn />Your listening</NavLink><NavLink to="/settings"><Cog />Settings</NavLink>

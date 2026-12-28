@@ -1,15 +1,22 @@
 import { create } from "zustand";
 import { radio as audiusRadio, streamUrl } from "./audius.ts";
 import { channel } from "./channels.ts";
-import { gospelRadio } from "./gospel.ts";
+import { artistCatalog } from "./catalog.ts";
+import { blend, findVideo, forgetVideo, gospelRadio } from "./gospel.ts";
 import { audioBlobs, lib, useLibrary } from "./library.ts";
 import * as ms from "./media-session.ts";
 import { build, enqueue, entry, move, nextIndex, remove, setShuffle, type Entry, type Repeat } from "./queue.ts";
 import { errorText, toast } from "./toast.ts";
-import { rawId, type Track } from "./types.ts";
+import type { Track } from "./types.ts";
 import { loadYouTube } from "./youtube.ts";
 
-const fetchRadio = (t: Track) => (channel(t.artistId) ? gospelRadio(t) : audiusRadio(t));
+async function fetchRadio(t: Track): Promise<Track[]> {
+  if (channel(t.artistId)) return gospelRadio(t);
+  if (!t.artistId?.startsWith("am:")) return audiusRadio(t);
+  const own = (await artistCatalog(t.artistId)).songs.filter((s) => s.id !== t.id);
+  if (!/christian|gospel/i.test(t.genre ?? "")) return own.slice(0, 40);
+  return blend([own.slice(0, 12), await gospelRadio(t).catch(() => [])]);
+}
 type State = {
   queue: Entry[]; index: number; from: string; playing: boolean; loading: boolean; position: number; duration: number;
   volume: number; muted: boolean; rate: number; shuffle: boolean; repeat: Repeat; sleepAt: number | null; sleepAfterSong: boolean;
@@ -108,9 +115,10 @@ async function load(play: boolean, at = 0, fadeSeconds = 0) {
   if (t.source === "youtube") {
     stopFade(); decks.forEach(clear);
     try {
-      await ensureYouTube();
+      stopYouTube();
+      const [videoId] = await Promise.all([findVideo(t, useLibrary.getState().settings.youtubeKey), ensureYouTube()]);
       if (mine !== token) return;
-      yt[play ? "loadVideoById" : "cueVideoById"]({ videoId: rawId(t), startSeconds: at });
+      yt[play ? "loadVideoById" : "cueVideoById"]({ videoId, startSeconds: at });
       applyVolume(); yt.setPlaybackRate(get().rate);
     } catch (err) { if (mine === token) fail(err); }
     return;
@@ -160,7 +168,7 @@ function fail(err: unknown) {
   failures++;
   const { queue, index } = get();
   const more = failures < 3 && index + 1 < queue.length && navigator.onLine;
-  toast(!navigator.onLine ? errorText(err) : `Couldn’t play “${t?.title}”.${more ? " Skipping to the next song." : ""}`);
+  toast(!navigator.onLine || /limit|isn’t on YouTube/.test(errorText(err)) ? errorText(err) : `Couldn’t play “${t?.title}”.${more ? " Skipping to the next song." : ""}`);
   if (more) { set({ index: index + 1 }); void load(true); } else { failures = 0; loadedKey = ""; set({ playing: false, loading: false }); }
 }
 
@@ -197,7 +205,7 @@ function ensureYouTube() {
         width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, origin: location.origin },
         events: {
           onReady: () => ok(),
-          onError: () => current()?.source === "youtube" && fail(new Error("YouTube couldn’t play this video.")),
+          onError: () => { const t = current(); if (t?.source !== "youtube") return; forgetVideo(t); fail(new Error("YouTube couldn’t play this video.")); },
           onStateChange: ({ data }: { data: number }) => {
             if (current()?.source !== "youtube") return;
             if (data === 1) { failures = 0; set({ playing: true, loading: false, duration: yt.getDuration() || get().duration }); }

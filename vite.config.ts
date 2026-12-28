@@ -8,7 +8,7 @@ const localApi = (): Plugin => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/api/")) return next();
     const f = await import("./api/_feeds.ts");
-    const r = url.pathname === "/api/gospel" ? await f.gospelResponse() : url.pathname === "/api/search" ? await f.searchResponse(url.searchParams.get("q"), url.searchParams.get("full") === "1") : await f.videoResponse(url.searchParams.get("id"));
+    const r = url.pathname === "/api/gospel" ? await f.gospelResponse() : url.pathname === "/api/search" ? await f.searchResponse(url.searchParams.get("q"), url.searchParams.get("full") === "1", url.searchParams.get("words") !== "0") : await f.videoResponse(url.searchParams.get("id"));
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
   });
   return { name: "local-api", configureServer: use, configurePreviewServer: use };
@@ -41,6 +41,11 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
+          { // Apple limits how often a device may ask, so answers are kept for a day.
+            urlPattern: ({ url }) => url.hostname === "itunes.apple.com",
+            handler: "CacheFirst",
+            options: { cacheName: "catalog", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 300, maxAgeSeconds: 86400 } },
+          },
           {
             urlPattern: ({ url }) => url.pathname === "/api/gospel",
             handler: "StaleWhileRevalidate",

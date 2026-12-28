@@ -110,7 +110,7 @@ export function SettingsPage() {
         <FilePick label="Restore backup" accept="application/json,.json" onPick={async ([f]) => { if (f) try { lib.importBackup(await f.text()); toast("Backup restored"); } catch (e) { toast(errorText(e)); } }} /></div>
     </Section>
     <Section title="Keyboard"><p>Space plays or pauses. Left and right arrows seek, and with Shift they change song. L likes, S shuffles, R repeats, M mutes, / opens search.</p></Section>
-    <p className="muted">Independent music from <a href="https://audius.co">Audius</a>. YouTube videos play in YouTube’s own player under its <a href="https://www.youtube.com/t/terms">terms</a>.</p>
+    <p className="muted">Independent music from <a href="https://audius.co">Audius</a>. Song details and covers from <a href="https://music.apple.com">Apple Music</a>. YouTube videos play in YouTube’s own player under its <a href="https://www.youtube.com/t/terms">terms</a>.</p>
   </div>;
 }
 export const NotFound = () => <><Head title="Page not found" /><Link className="btn solid" to="/">Go home</Link></>;

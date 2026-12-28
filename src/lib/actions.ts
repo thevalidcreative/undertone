@@ -1,7 +1,7 @@
 import { streamUrl } from "./audius.ts";
 import { lib } from "./library.ts";
 import { errorText, toast } from "./toast.ts";
-import { rawId, type Track } from "./types.ts";
+import { rawId, videoOf, type Track } from "./types.ts";
 
 /** Asks the browser not to evict saved audio when space runs low. */
 const keep = () => void navigator.storage?.persist?.();
@@ -55,7 +55,7 @@ export function shareTracks(name: string, tracks: Track[]) {
   if (ids.length < tracks.length) toast("The link includes Audius songs only.");
   return share(name, `${site()}#/shared?${new URLSearchParams({ n: name, t: ids.join(".") })}`);
 }
-export const shareTrack = (t: Track) => (t.source === "youtube" ? share(t.title, `https://youtu.be/${rawId(t)}`) : shareTracks(t.title, [t]));
+export const shareTrack = (t: Track) => (t.source === "youtube" ? share(t.title, videoOf(t) ? `https://youtu.be/${videoOf(t)}` : t.url ?? site()) : shareTracks(t.title, [t]));
 async function share(title: string, url: string) {
   try {
     if (navigator.share) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); }

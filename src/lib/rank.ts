@@ -36,6 +36,7 @@ function wordScore(w: string, words: string[], joined: string) {
   if (best < 0.9 && w.length >= 5 && joined.includes(w)) best = 0.92;
   return best;
 }
+export const BACKING = /\b(performance track|karaoke|instrumental|backing track|made popular by|originally performed|in the style of|tribute)\b/;
 /** How well a song fits the search, from 0 to about 1.2. Under MATCH it isn't a match. */
 export const MATCH = 0.62;
 export function score(q: string, title: string, artist: string) {
@@ -58,6 +59,8 @@ export function score(q: string, title: string, artist: string) {
   if (core && core === nonArtist) bonus += 0.12; // the whole title was typed
   else if (nonArtist && ` ${t} `.includes(` ${nonArtist} `)) bonus += 0.07;
   if (!nonArtist && want.every((w) => wordScore(w, aw, aj) >= 0.7)) bonus += 0.15; // only the artist was typed: their own songs lead
+  if (want.some((w) => wordScore(w, aw, aj) >= 0.8)) bonus += 0.05; // really by the artist, not just naming them
+  if (BACKING.test(t) && !BACKING.test(plain(q))) bonus -= 0.3;
   return cover + bonus;
 }
 /** Best first. Ties keep the order they came in, which is popularity. */

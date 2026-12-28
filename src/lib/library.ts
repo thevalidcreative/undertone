@@ -79,7 +79,7 @@ export function parseBackup(text: string): Pick<Data, "liked" | "playlists" | "c
   const bad = new Error("This isn’t an Undertone backup file.");
   let b: any;
   try { b = JSON.parse(text); } catch { throw bad; }
-  const isTrack = (t: any) => t && /^[ayf]:/.test(t.id) && ["audius", "youtube", "file"].includes(t.source) && typeof t.title === "string" && typeof t.artist === "string" && typeof t.duration === "number";
+  const isTrack = (t: any) => t && /^[ayfi]:/.test(t.id) && ["audius", "youtube", "file"].includes(t.source) && typeof t.title === "string" && typeof t.artist === "string" && typeof t.duration === "number";
   const named = (x: any) => x && typeof x.id === "string" && typeof x.name === "string";
   if (b?.app !== "undertone") throw bad;
   for (const k of ["liked", "playlists", "collections", "artists", "history"]) if (!Array.isArray(b[k])) throw bad;

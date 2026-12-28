@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { create } from "zustand";
-import { ArrowDown, ArrowUp, Download, Heart, ListEnd, ListPlus, ListStart, Plus, Radio, Share2, Trash2, User, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Disc3, Download, ExternalLink, Heart, ListEnd, ListPlus, ListStart, Plus, Radio, Share2, Trash2, User, X } from "lucide-react";
 import { saveOffline, shareTrack } from "../lib/actions.ts";
 import { lib, useLibrary } from "../lib/library.ts";
 import { player } from "../lib/player.ts";
@@ -54,6 +54,8 @@ function Menu({ track: t, ctx }: { track: Track; ctx?: MenuContext }) {
       {item(ListPlus, "Add to playlist", () => openAdd([t]))}
       {item(Radio, "Play songs like this", () => void player.radio(t))}
       {t.artistId && item(User, "Go to artist", () => { useSheet.setState({ open: false }); nav(`/artist/${t.artistId}`); })}
+      {t.albumId && item(Disc3, "Go to album", () => { useSheet.setState({ open: false }); nav(`/set/${t.albumId}`); })}
+      {t.url && item(ExternalLink, "Open in Apple Music", () => window.open(t.url, "_blank", "noopener"))}
       {t.source === "audius" && !offline && t.offlineOk && item(Download, "Save offline", () => void saveOffline(t))}
       {offline && item(Trash2, "Remove from offline songs", () => void lib.removeOffline(t))}
       {t.source !== "file" && item(Share2, "Share", () => void shareTrack(t))}
