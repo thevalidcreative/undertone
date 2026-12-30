@@ -52,3 +52,8 @@ export function nextIndex(len: number, index: number, repeat: Repeat, auto: bool
   if (index + 1 < len) return index + 1;
   return repeat === "all" ? 0 : -1;
 }
+/** Like nextIndex, but passes over songs that can't play right now. */
+export function nextPlayable(length: number, index: number, repeat: Repeat, auto: boolean, ok: (i: number) => boolean) {
+  for (let i = nextIndex(length, index, repeat, auto), tries = 0; i >= 0 && tries < length; i = nextIndex(length, i, repeat, false), tries++) if (ok(i)) return i;
+  return -1;
+}

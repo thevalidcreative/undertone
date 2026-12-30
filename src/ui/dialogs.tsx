@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { create } from "zustand";
 import { ArrowDown, ArrowUp, Disc3, Download, ExternalLink, Heart, ListEnd, ListPlus, ListStart, Plus, Radio, Share2, Trash2, User, X } from "lucide-react";
 import { saveOffline, shareTrack } from "../lib/actions.ts";
-import { lib, useLibrary } from "../lib/library.ts";
+import { lib, useLibrary, useOfflineMode } from "../lib/library.ts";
 import { player } from "../lib/player.ts";
 import { toast } from "../lib/toast.ts";
 import type { Track } from "../lib/types.ts";
@@ -39,7 +39,7 @@ export function Dialogs() {
   );
 }
 function Menu({ track: t, ctx }: { track: Track; ctx?: MenuContext }) {
-  const nav = useNavigate();
+  const nav = useNavigate(), offlineMode = useOfflineMode();
   const liked = useLibrary((s) => s.liked.some((x) => x.id === t.id));
   const offline = useLibrary((s) => s.offline.some((x) => x.id === t.id));
   const item = (Icon: typeof Heart, label: string, run: () => void) => <li><button onClick={() => { open(null); run(); }}><Icon />{label}</button></li>;
@@ -52,9 +52,9 @@ function Menu({ track: t, ctx }: { track: Track; ctx?: MenuContext }) {
       {!ctx?.queue && item(ListEnd, "Add to queue", () => player.add([t]))}
       {item(Heart, liked ? "Remove from liked songs" : "Like", () => lib.like(t))}
       {item(ListPlus, "Add to playlist", () => openAdd([t]))}
-      {item(Radio, "Play songs like this", () => void player.radio(t))}
-      {t.artistId && item(User, "Go to artist", () => { useSheet.setState({ open: false }); nav(`/artist/${t.artistId}`); })}
-      {t.albumId && item(Disc3, "Go to album", () => { useSheet.setState({ open: false }); nav(`/set/${t.albumId}`); })}
+      {!offlineMode && item(Radio, "Play songs like this", () => void player.radio(t))}
+      {!offlineMode && t.artistId && item(User, "Go to artist", () => { useSheet.setState({ open: false }); nav(`/artist/${t.artistId}`); })}
+      {!offlineMode && t.albumId && item(Disc3, "Go to album", () => { useSheet.setState({ open: false }); nav(`/set/${t.albumId}`); })}
       {t.url && item(ExternalLink, "Open in Apple Music", () => window.open(t.url, "_blank", "noopener"))}
       {t.source === "audius" && !offline && t.offlineOk && item(Download, "Save offline", () => void saveOffline(t))}
       {offline && item(Trash2, "Remove from offline songs", () => void lib.removeOffline(t))}

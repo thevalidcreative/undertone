@@ -14,6 +14,7 @@ Undertone installs from the browser as an app (PWA), and the same code has Andro
 - **Player:** queue, shuffle, repeat, crossfade, equaliser, playback speed, sleep timer, lock-screen controls and autoplay of similar songs
 - **Library:** liked songs, playlists you can reorder and share, followed artists, history and listening stats
 - **Your own files:** add music you own and play it offline
+- **Offline mode:** one switch that shows and plays only the songs on your device
 - **Any YouTube song:** paste a link into the search box
 - Dark and light themes, keyboard shortcuts, and backup and restore
 

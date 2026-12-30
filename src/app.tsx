@@ -1,19 +1,20 @@
 import { AudioLines, ChartNoAxesColumn, Church, Heart, History, House, Library as LibIcon, Plus, Search as SearchIcon, Settings as Cog, Upload, WifiOff } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
-import { lib, useLibrary } from "./lib/library.ts";
+import { lib, useLibrary, useOfflineMode } from "./lib/library.ts";
 import { current, player, useCurrent, usePlayer } from "./lib/player.ts";
 import { useToast } from "./lib/toast.ts";
 import { Deck, Mini } from "./ui/deck.tsx";
 import { Dialogs, openPlaylist, useSheet } from "./ui/dialogs.tsx";
 import { ArtistPage, CollectionPage, GenrePage, GospelPage, Home, Search, Shared } from "./pages/browse.tsx";
-import { HistoryPage, LibraryPage, Liked, NotFound, Offline, PlaylistPage, SettingsPage, Stats, Uploads } from "./pages/library.tsx";
+import { HistoryPage, LibraryPage, Liked, NotFound, Offline, OfflineOnly, PlaylistPage, SettingsPage, Stats, Uploads } from "./pages/library.tsx";
 
 const wideQuery = matchMedia("(min-width: 1080px)");
 const useWide = () => useSyncExternalStore((f) => { wideQuery.addEventListener("change", f); return () => wideQuery.removeEventListener("change", f); }, () => wideQuery.matches);
 const useOnline = () => useSyncExternalStore((f) => { addEventListener("online", f); addEventListener("offline", f); return () => { removeEventListener("online", f); removeEventListener("offline", f); }; }, () => navigator.onLine);
 
 export function App() {
+  const only = useOfflineMode();
   const wide = useWide(), online = useOnline();
   const theme = useLibrary((s) => s.settings.theme), playlists = useLibrary((s) => s.playlists);
   const t = useCurrent(), playing = usePlayer((s) => s.playing), sheet = useSheet((s) => s.open);
@@ -51,10 +52,11 @@ export function App() {
         {playlists.map((p) => <NavLink key={p.id} to={`/playlist/${p.id}`} className="pl">{p.name}</NavLink>)}
       </nav>
       <main ref={main} tabIndex={-1}>
-        {!online && <p className="offline">You’re offline. Your files and offline songs still play.</p>}
+        {only ? <p className="offline">Offline mode is on. <button className="link" onClick={() => lib.setting({ offlineMode: false })}>Turn off</button></p>
+          : !online && <p className="offline">You’re offline. Your files and offline songs still play. <button className="link" onClick={() => lib.setting({ offlineMode: true })}>Show only those</button></p>}
         <Routes>
-          <Route path="/" element={<Home />} /><Route path="/search" element={<Search />} /><Route path="/genre/:name" element={<GenrePage />} />
-          <Route path="/gospel" element={<GospelPage />} /><Route path="/artist/:id" element={<ArtistPage />} /><Route path="/set/:id" element={<CollectionPage />} /><Route path="/shared" element={<Shared />} />
+          <Route path="/" element={only ? <OfflineOnly /> : <Home />} /><Route path="/search" element={only ? <OfflineOnly search /> : <Search />} /><Route path="/genre/:name" element={only ? <OfflineOnly /> : <GenrePage />} />
+          <Route path="/gospel" element={only ? <OfflineOnly /> : <GospelPage />} /><Route path="/artist/:id" element={only ? <OfflineOnly /> : <ArtistPage />} /><Route path="/set/:id" element={only ? <OfflineOnly /> : <CollectionPage />} /><Route path="/shared" element={only ? <OfflineOnly /> : <Shared />} />
           <Route path="/library" element={<LibraryPage />} /><Route path="/liked" element={<Liked />} /><Route path="/uploads" element={<Uploads />} />
           <Route path="/offline" element={<Offline />} /><Route path="/history" element={<HistoryPage />} /><Route path="/stats" element={<Stats />} />
           <Route path="/playlist/:id" element={<PlaylistPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} />

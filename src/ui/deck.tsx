@@ -1,5 +1,6 @@
 import { ChevronDown, Ellipsis, ListMusic, LoaderCircle, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
+import { playsOffline, useOfflineMode } from "../lib/library.ts";
 import { player, useCurrent, usePlayer } from "../lib/player.ts";
 import { time } from "../lib/stats.ts";
 import { openAdd, openMenu, useSheet } from "./dialogs.tsx";
@@ -66,12 +67,13 @@ export function Deck({ wide }: { wide: boolean }) {
 function UpNext() {
   const queue = usePlayer((s) => s.queue), index = usePlayer((s) => s.index);
   const [drag, setDrag] = useState<number | null>(null);
-  const next = queue.slice(index + 1, index + 101);
+  const only = useOfflineMode();
+  const next = queue.map((e, i) => ({ e, i })).slice(index + 1).filter(({ e }) => !only || playsOffline(e.track)).slice(0, 100);
   return <div className="upnext">
     <div className="sec"><h3>Up next</h3><span>
       <button className="icon" aria-label="Save queue as a playlist" onClick={() => openAdd(queue.map((e) => e.track))}><ListMusic /></button>
       {next.length > 0 && <button className="link" onClick={player.clearUpcoming}>Clear</button>}</span></div>
-    {next.length ? <ol>{next.map((e, k) => { const i = index + 1 + k; return (
+    {next.length ? <ol>{next.map(({ e, i }) => { return (
       <li key={e.key} draggable onDragStart={() => setDrag(i)} onDragOver={(x) => drag !== null && x.preventDefault()} onDrop={() => { if (drag !== null) player.move(drag, i); setDrag(null); }}>
         <button className="q" onClick={() => player.jump(i)}><Cover src={e.track.art} /><span><strong>{e.track.title}</strong><small>{e.track.artist}</small></span></button>
         <button className="icon" aria-label={`More for ${e.track.title}`} onClick={() => openMenu(e.track, { at: i, length: queue.length, queue: true })}><Ellipsis /></button>

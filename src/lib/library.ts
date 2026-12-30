@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createStore, del, get, set } from "idb-keyval";
@@ -8,14 +9,14 @@ const blobs = createStore("undertone-audio", "blobs");
 export const audioBlobs = {
   get: (id: string) => get<Blob>(id, blobs), set: (id: string, b: Blob) => set(id, b, blobs), del: (id: string) => del(id, blobs),
 };
-export type Settings = { theme: "dark" | "light"; youtubeKey: string; crossfade: number; autoplay: boolean; eqOn: boolean; eq: number[] };
+export type Settings = { theme: "dark" | "light"; youtubeKey: string; crossfade: number; autoplay: boolean; eqOn: boolean; eq: number[]; offlineMode: boolean };
 type Data = {
   liked: Track[]; playlists: Playlist[]; collections: Collection[]; artists: Artist[]; history: Play[];
   offline: Track[]; uploads: Track[]; searches: string[]; settings: Settings;
 };
 export const EMPTY: Data = {
   liked: [], playlists: [], collections: [], artists: [], history: [], offline: [], uploads: [], searches: [],
-  settings: { theme: "dark", youtubeKey: "", crossfade: 0, autoplay: true, eqOn: false, eq: [0, 0, 0, 0, 0] },
+  settings: { theme: "dark", youtubeKey: "", crossfade: 0, autoplay: true, eqOn: false, eq: [0, 0, 0, 0, 0], offlineMode: false },
 };
 const toggle = <T extends { id: string }>(xs: T[], x: T) => (xs.some((y) => y.id === x.id) ? xs.filter((y) => y.id !== x.id) : [x, ...xs]);
 
@@ -25,6 +26,11 @@ export const useLibrary = create<Data>()(persist(() => EMPTY, {
   })),
   merge: (saved, cur) => { const s = saved as Partial<Data>; return { ...cur, ...s, settings: { ...cur.settings, ...s?.settings } }; },
 }));
+/** Whether a song plays without internet: a file you added, or a saved song. */
+export const playsOffline = (t: Track, s: Pick<Data, "offline"> = useLibrary.getState()) => t.source === "file" || s.offline.some((x) => x.id === t.id);
+export const useOfflineMode = () => useLibrary((s) => s.settings.offlineMode);
+/** Your files, then saved songs. */
+export const useOfflineSongs = () => { const uploads = useLibrary((s) => s.uploads), offline = useLibrary((s) => s.offline); return useMemo(() => [...uploads, ...offline], [uploads, offline]); };
 const S = useLibrary.setState;
 const G = useLibrary.getState;
 const editPlaylist = (id: string, f: (p: Playlist) => Playlist) => S((s) => ({ playlists: s.playlists.map((p) => (p.id === id ? f(p) : p)) }));

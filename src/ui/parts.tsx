@@ -1,7 +1,7 @@
 import { Disc3, Ellipsis, Heart, Music2, Pause, Play, Shuffle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { lib, useLibrary } from "../lib/library.ts";
+import { lib, playsOffline, useLibrary, useOfflineMode } from "../lib/library.ts";
 import { player, useCurrent, usePlayer } from "../lib/player.ts";
 import { time } from "../lib/stats.ts";
 import { errorText } from "../lib/toast.ts";
@@ -43,18 +43,27 @@ export function Like({ track }: { track: Track }) {
 export const ArtistName = ({ track }: { track: Track }) =>
   track.artistId ? <Link to={`/artist/${track.artistId}`}>{track.artist}</Link> : <span>{track.artist}</span>;
 
-export function TrackList({ tracks, from, context, numbered, onMove }: { tracks: Track[]; from: string; context?: (i: number) => MenuContext; numbered?: boolean; onMove?: (a: number, b: number) => void }) {
+/** Drops songs that need internet while Offline mode is on. */
+export function useShown(tracks: Track[]) {
+  const only = useOfflineMode(), offline = useLibrary((s) => s.offline);
+  return only ? tracks.filter((t) => playsOffline(t, { offline })) : tracks;
+}
+export function TrackList({ tracks: all, from, context, numbered, onMove }: { tracks: Track[]; from: string; context?: (i: number) => MenuContext; numbered?: boolean; onMove?: (a: number, b: number) => void }) {
+  const tracks = useShown(all), part = tracks.length < all.length;
+  // Positions in the full list, which menus and moves refer to.
+  const at = part ? all.flatMap((t, i) => (tracks.includes(t) ? i : [])) : undefined;
   const cur = useCurrent()?.id;
   const playing = usePlayer((s) => s.playing);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  if (part && !tracks.length) return <p className="note">None of these songs are on this device. Turn off Offline mode to see them.</p>;
   return (
     <ol className="tracks">
       {tracks.map((t, i) => (
         <li key={`${t.id}-${i}`} className={`${t.id === cur ? "current" : ""} ${over === i && drag !== i ? "over" : ""}`}
-          draggable={Boolean(onMove)} onDragStart={() => setDrag(i)} onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i); } }}
+          draggable={Boolean(onMove) && !part} onDragStart={() => setDrag(i)} onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i); } }}
           onDragEnd={() => { setDrag(null); setOver(null); }} onDrop={() => drag !== null && onMove?.(drag, i)}
-          onContextMenu={(e) => { e.preventDefault(); openMenu(t, context?.(i)); }}>
+          onContextMenu={(e) => { e.preventDefault(); openMenu(t, context?.(at?.[i] ?? i)); }}>
           {numbered && <span className="num">{i + 1}</span>}
           <button className="row-play" aria-label={t.id === cur && playing ? `Pause ${t.title}` : `Play ${t.title}`} onClick={() => (t.id === cur ? player.toggle() : player.play(tracks, i, from))}>
             <Cover src={t.art} />{t.id === cur && playing ? <Pause className="ov" fill="currentColor" /> : <Play className="ov" fill="currentColor" />}
@@ -64,13 +73,14 @@ export function TrackList({ tracks, from, context, numbered, onMove }: { tracks:
           </span>
           <Like track={t} />
           <span className="dur">{t.duration > 0 && time(t.duration)}</span>
-          <button className="icon" aria-label={`More for ${t.title}`} onClick={() => openMenu(t, context?.(i))}><Ellipsis /></button>
+          <button className="icon" aria-label={`More for ${t.title}`} onClick={() => openMenu(t, context?.(at?.[i] ?? i))}><Ellipsis /></button>
         </li>
       ))}
     </ol>
   );
 }
-export function PlayButtons({ tracks, from, children }: { tracks: Track[]; from: string; children?: ReactNode }) {
+export function PlayButtons({ tracks: all, from, children }: { tracks: Track[]; from: string; children?: ReactNode }) {
+  const tracks = useShown(all);
   return (
     <div className="actions">
       <button className="btn solid" disabled={!tracks.length} onClick={() => player.play(tracks, 0, from, false)}><Play fill="currentColor" />Play</button>

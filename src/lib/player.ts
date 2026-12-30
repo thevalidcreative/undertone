@@ -3,9 +3,9 @@ import { radio as audiusRadio, streamUrl } from "./audius.ts";
 import { channel } from "./channels.ts";
 import { artistCatalog } from "./catalog.ts";
 import { blend, findVideo, forgetVideo, gospelRadio } from "./gospel.ts";
-import { audioBlobs, lib, useLibrary } from "./library.ts";
+import { audioBlobs, lib, playsOffline, useLibrary } from "./library.ts";
 import * as ms from "./media-session.ts";
-import { build, enqueue, entry, move, nextIndex, remove, setShuffle, type Entry, type Repeat } from "./queue.ts";
+import { build, enqueue, entry, move, nextPlayable, remove, setShuffle, type Entry, type Repeat } from "./queue.ts";
 import { errorText, toast } from "./toast.ts";
 import type { Track } from "./types.ts";
 import { loadYouTube } from "./youtube.ts";
@@ -17,6 +17,9 @@ async function fetchRadio(t: Track): Promise<Track[]> {
   if (!/christian|gospel/i.test(t.genre ?? "")) return own.slice(0, 40);
   return blend([own.slice(0, 12), await gospelRadio(t).catch(() => [])]);
 }
+/** In Offline mode, only songs on this device are played. */
+const offlineMode = () => useLibrary.getState().settings.offlineMode;
+const allowed = (t?: Track) => Boolean(t) && (!offlineMode() || playsOffline(t!));
 type State = {
   queue: Entry[]; index: number; from: string; playing: boolean; loading: boolean; position: number; duration: number;
   volume: number; muted: boolean; rate: number; shuffle: boolean; repeat: Repeat; sleepAt: number | null; sleepAfterSong: boolean;
@@ -167,9 +170,10 @@ function fail(err: unknown) {
   const t = current();
   failures++;
   const { queue, index } = get();
-  const more = failures < 3 && index + 1 < queue.length && navigator.onLine;
+  const next = nextPlayable(queue.length, index, "off", true, (k) => allowed(queue[k].track));
+  const more = failures < 3 && next >= 0 && (navigator.onLine || offlineMode());
   toast(!navigator.onLine || /limit|isn’t on YouTube/.test(errorText(err)) ? errorText(err) : `Couldn’t play “${t?.title}”.${more ? " Skipping to the next song." : ""}`);
-  if (more) { set({ index: index + 1 }); void load(true); } else { failures = 0; loadedKey = ""; set({ playing: false, loading: false }); }
+  if (more) { set({ index: next }); void load(true); } else { failures = 0; loadedKey = ""; set({ playing: false, loading: false }); }
 }
 
 for (const d of decks) {
@@ -186,7 +190,7 @@ for (const d of decks) {
     const { duration, position, repeat, index, queue, sleepAfterSong, playing } = get();
     const cf = useLibrary.getState().settings.crossfade;
     const nextTrack = queue[index + 1]?.track;
-    if (cf && !fade && playing && !sleepAfterSong && repeat !== "one" && nextTrack && nextTrack.source !== "youtube" && duration > cf * 3 && duration - position <= cf) {
+    if (cf && !fade && playing && !sleepAfterSong && repeat !== "one" && nextTrack && allowed(nextTrack) && nextTrack.source !== "youtube" && duration > cf * 3 && duration - position <= cf) {
       countPlay(); set({ index: index + 1 }); void load(true, 0, Math.max(1, duration - position));
     }
   });
@@ -229,10 +233,10 @@ async function ended() {
 }
 async function advance(auto: boolean) {
   const { queue, index, repeat } = get();
-  const i = nextIndex(queue.length, index, repeat, auto);
+  const i = nextPlayable(queue.length, index, repeat, auto, (k) => allowed(queue[k].track));
   if (i >= 0) { set({ index: i }); return load(true); }
   const last = queue[index]?.track;
-  if (last && useLibrary.getState().settings.autoplay) {
+  if (last && !offlineMode() && useLibrary.getState().settings.autoplay) {
     const mine = token;
     try {
       const have = new Set(queue.map((e) => e.track.id));
@@ -274,7 +278,9 @@ export const player = {
     const { index, position, repeat, queue } = get();
     if (index < 0) return;
     if (position > 3 || (index === 0 && repeat !== "all")) return player.seek(0);
-    countPlay(); set({ index: index ? index - 1 : queue.length - 1 }); void load(true);
+    countPlay(); let i = index;
+    do i = i ? i - 1 : queue.length - 1; while (i !== index && !allowed(queue[i].track));
+    set({ index: i }); void load(true);
   },
   jump(i: number) { if (!get().queue[i]) return; countPlay(); set({ index: i }); void load(true); },
   seek(s: number) {

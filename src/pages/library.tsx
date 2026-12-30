@@ -1,28 +1,48 @@
-import { ChartNoAxesColumn, Heart, History, Pencil, Plus, Share2, Trash2, Upload, WifiOff } from "lucide-react";
+import { ChartNoAxesColumn, Heart, History, Pencil, Plus, Search as SearchIcon, Share2, Trash2, Upload, WifiOff } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { downloadText, importFiles, shareTracks } from "../lib/actions.ts";
-import { lib, useLibrary } from "../lib/library.ts";
+import { lib, playsOffline, useLibrary, useOfflineMode, useOfflineSongs } from "../lib/library.ts";
 import { applyEq, BANDS } from "../lib/player.ts";
 import { isInstalled, isIos, useInstall } from "../lib/pwa.ts";
+import { score } from "../lib/rank.ts";
 import { recent, stats } from "../lib/stats.ts";
 import { errorText, toast } from "../lib/toast.ts";
+import type { Track } from "../lib/types.ts";
 import { confirm, openPlaylist } from "../ui/dialogs.tsx";
-import { ArtistCard, CollectionCard, Empty, Head, Mosaic, PlayButtons, Section, TrackList } from "../ui/parts.tsx";
+import { ArtistCard, CollectionCard, Empty, Head, Mosaic, PlayButtons, Section, TrackList, useShown } from "../ui/parts.tsx";
 import { Tabs } from "./browse.tsx";
 
 const songs = (n: number) => `${n} ${n === 1 ? "song" : "songs"}`;
+export function OfflineSwitch() {
+  const on = useOfflineMode();
+  return <label className="opt"><span>Offline mode<small>Show only songs that play without internet</small></span><input type="checkbox" checked={on} onChange={(e) => lib.setting({ offlineMode: e.target.checked })} /></label>;
+}
+/** Stands in for Home, Search and the other online pages while Offline mode is on. */
+export function OfflineOnly({ search }: { search?: boolean }) {
+  const all = useOfflineSongs(), [q, setQ] = useState("");
+  const list = q.trim() ? all.map((t) => ({ t, s: score(q, t.title, `${t.artist} ${t.album ?? ""}`) })).filter((x) => x.s >= 0.62).sort((a, b) => b.s - a.s).map((x) => x.t) : all;
+  return <>
+    <Head title={search ? "Search your offline songs" : "Songs on this device"} sub={songs(all.length)}><PlayButtons tracks={list} from="Offline songs" /></Head>
+    {all.length ? <>
+      <form className="searchbar" role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement)?.blur(); }}><SearchIcon aria-hidden /><input type="search" autoFocus={search} aria-label="Search offline songs" placeholder="Song or artist" value={q} onChange={(e) => setQ(e.target.value)} /></form>
+      {list.length ? <TrackList tracks={list} from="Offline songs" /> : <p className="note">No offline songs match “{q}”.</p>}
+    </> : <Empty><p>Nothing on this device yet. Add music files you own, or save an Audius song from its menu. YouTube songs always need internet.</p><Link className="btn solid" to="/uploads">Add files</Link></Empty>}
+  </>;
+}
 export function LibraryPage() {
   const { playlists, collections, artists, liked, uploads, offline } = useLibrary();
+  const only = useOfflineMode(), count = (t: Track[]) => songs(only ? t.filter((x) => playsOffline(x, { offline })).length : t.length);
   const tile = (to: string, icon: ReactNode, label: string, sub: string) => <li><Link to={to}>{icon}<span><strong>{label}</strong><small>{sub}</small></span></Link></li>;
   return <>
     <Head title="Library" />
+    <OfflineSwitch />
     <ul className="tiles">
-      {tile("/liked", <Heart />, "Liked songs", songs(liked.length))}{tile("/uploads", <Upload />, "Your files", songs(uploads.length))}{tile("/offline", <WifiOff />, "Saved offline", songs(offline.length))}
+      {tile("/liked", <Heart />, "Liked songs", count(liked))}{tile("/uploads", <Upload />, "Your files", songs(uploads.length))}{tile("/offline", <WifiOff />, "Saved offline", songs(offline.length))}
       {tile("/history", <History />, "History", "What you played")}{tile("/stats", <ChartNoAxesColumn />, "Your listening", "Top songs and artists")}
     </ul>
     <Section title="Playlists" more={<button className="btn" onClick={() => openPlaylist()}><Plus />New playlist</button>}>
-      {playlists.length ? <ul className="cards">{playlists.map((p) => <li key={p.id}><Link className="card" to={`/playlist/${p.id}`}><Mosaic tracks={p.tracks} /><strong>{p.name}</strong><small>{songs(p.tracks.length)}</small></Link></li>)}</ul> : <p className="muted">You haven’t made a playlist yet.</p>}
+      {playlists.length ? <ul className="cards">{playlists.map((p) => <li key={p.id}><Link className="card" to={`/playlist/${p.id}`}><Mosaic tracks={p.tracks} /><strong>{p.name}</strong><small>{count(p.tracks)}</small></Link></li>)}</ul> : <p className="muted">You haven’t made a playlist yet.</p>}
     </Section>
     {collections.length > 0 && <Section title="Saved albums and playlists"><ul className="cards">{collections.map((c) => <CollectionCard key={c.id} c={c} />)}</ul></Section>}
     {artists.length > 0 && <Section title="Artists you follow"><ul className="cards">{artists.map((a) => <ArtistCard key={a.id} a={a} />)}</ul></Section>}
@@ -30,15 +50,16 @@ export function LibraryPage() {
 }
 export function Liked() {
   const t = useLibrary((s) => s.liked);
-  return <><Head title="Liked songs" sub={songs(t.length)}><PlayButtons tracks={t} from="Liked songs" /></Head>{t.length ? <TrackList tracks={t} from="Liked songs" /> : <Empty><p>Tap the heart on a song to keep it here.</p></Empty>}</>;
+  return <><Head title="Liked songs" sub={songs(useShown(t).length)}><PlayButtons tracks={t} from="Liked songs" /></Head>{t.length ? <TrackList tracks={t} from="Liked songs" /> : <Empty><p>Tap the heart on a song to keep it here.</p></Empty>}</>;
 }
+const NONE: Track[] = [];
 export function PlaylistPage() {
   const { id = "" } = useParams();
   const p = useLibrary((s) => s.playlists.find((x) => x.id === id));
-  const nav = useNavigate();
+  const nav = useNavigate(), shown = useShown(p?.tracks ?? NONE);
   if (!p) return <NotFound />;
   return <>
-    <Head title={p.name} art={<Mosaic tracks={p.tracks} />} sub={<>{p.description && <p>{p.description}</p>}{songs(p.tracks.length)}</>}>
+    <Head title={p.name} art={<Mosaic tracks={p.tracks} />} sub={<>{p.description && <p>{p.description}</p>}{songs(shown.length)}</>}>
       <PlayButtons tracks={p.tracks} from={p.name}>
         <button className="icon" aria-label="Edit playlist" onClick={() => openPlaylist(p.id)}><Pencil /></button>
         <button className="icon" aria-label="Share playlist" onClick={() => void shareTracks(p.name, p.tracks)}><Share2 /></button>
@@ -92,6 +113,7 @@ export function SettingsPage() {
         : <p>{isIos() ? "In Safari, tap Share, then Add to Home Screen." : "Open your browser’s menu and choose Install app or Add to Home screen."}</p>}
     </Section>
     <Section title="Playback">
+      <OfflineSwitch />
       <label className="opt"><span>Autoplay<small>Keep going with similar songs when a list ends</small></span><input type="checkbox" checked={s.autoplay} onChange={(e) => lib.setting({ autoplay: e.target.checked })} /></label>
       <label className="opt"><span>Crossfade<small>{s.crossfade ? `${s.crossfade} seconds` : "Off"}</small></span><input type="range" min={0} max={12} value={s.crossfade} style={{ "--p": `${(s.crossfade / 12) * 100}%` } as React.CSSProperties} onChange={(e) => lib.setting({ crossfade: +e.target.value })} /></label>
       <label className="opt"><span>Equaliser<small>{isIos() ? "On iPhone and iPad this can stop music when the screen locks" : "Doesn’t apply to YouTube"}</small></span><input type="checkbox" checked={s.eqOn} onChange={(e) => eq({ eqOn: e.target.checked })} /></label>

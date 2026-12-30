@@ -135,3 +135,13 @@ test("the right video is chosen for a catalogue song", async () => {
   assert.ok(!sameSong(V("Up!", "Forrest Frank & Connor Price"), V("Forrest Frank - Never Give Up On Me Today", "Forrest Frank")));
   assert.equal(pickVideo(V("Jireh (Live)", "Elevation Worship & Maverick City Music"), [V("Jireh | Elevation Worship & Maverick City", "Elevation Worship")])?.artist, "Elevation Worship");
 });
+
+test("offline mode passes over songs that need internet", async () => {
+  const { nextPlayable } = await import("../src/lib/queue.ts");
+  const ok = (i: number) => [0, 3].includes(i);
+  assert.equal(nextPlayable(5, 0, "off", true, ok), 3);
+  assert.equal(nextPlayable(5, 3, "off", true, ok), -1);
+  assert.equal(nextPlayable(5, 3, "all", true, ok), 0);
+  assert.equal(nextPlayable(5, 3, "one", true, ok), 3);
+  assert.equal(nextPlayable(3, 0, "all", true, () => false), -1);
+});
