@@ -41,5 +41,12 @@
     "node": ">=24"
   },
   "description": "Music streaming PWA for African gospel and independent artists, with Android and iOS projects.",
-  "homepage": "https://undertone.thevalidcreative.com"
+  "homepage": "https://undertone.thevalidcreative.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thevalidcreative/undertone.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thevalidcreative/undertone/issues"
+  }
 }

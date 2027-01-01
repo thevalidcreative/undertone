@@ -2,9 +2,16 @@
 
 A music streaming app for the web and phones, with a focus on gospel and independent artists.
 
-**Live app: [undertone.thevalidcreative.com](https://undertone.thevalidcreative.com)**
+**[Open the app](https://undertone.thevalidcreative.com)** · [How it works](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Report a problem](https://github.com/thevalidcreative/undertone/issues)
+
+![Undertone on a computer, showing a genre list and the player](docs/images/desktop.png)
 
 Undertone installs from the browser as an app (PWA), and the same code has Android and iOS projects ready to build.
+
+<p>
+  <img src="docs/images/phone-genre.png" width="260" alt="A genre list on a phone">
+  <img src="docs/images/phone-library.png" width="260" alt="The library on a phone">
+</p>
 
 ## Features
 
@@ -58,7 +65,9 @@ Keep `YOUTUBE_API_KEY` on the server only. Never commit it or give it a `VITE_` 
 
 ## Deploy
 
-The project is set up for [Vercel](https://vercel.com). Import the repository, add `YOUTUBE_API_KEY` under Environment Variables, and deploy.
+The live site runs on [Vercel](https://vercel.com), which is connected to this repository. A push to `main` publishes to [undertone.thevalidcreative.com](https://undertone.thevalidcreative.com), and other branches get a preview address.
+
+To run your own copy, import the repository into Vercel, add `YOUTUBE_API_KEY` under Environment Variables, and deploy.
 
 ## How it's organised
 
